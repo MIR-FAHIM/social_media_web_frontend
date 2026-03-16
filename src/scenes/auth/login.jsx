@@ -23,12 +23,9 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import Visibility from "@mui/icons-material/Visibility";
 import LoginIcon from "@mui/icons-material/Login";
-import { loginController } from "../../api/controller/admin_controller/user_controller";
-//5822
-/** ---------------------------------------------
- *  Toggle & configure your demo credentials here
- *  --------------------------------------------- */
-const SHOW_DEMO_CREDENTIALS = false; // <- set to false to hide demo panel
+import { loginUser } from "../../api/controller/auth_controller";
+
+const SHOW_DEMO_CREDENTIALS = false;
 
 const DEMO_CREDENTIALS = [
   { label: "Admin (Full Access)", email: "testuser@gmail.com", password: "12345678" },
@@ -43,6 +40,7 @@ const Login = () => {
 
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [fcmToken, setFcmToken] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPw, setShowPw] = useState(false);
@@ -66,6 +64,7 @@ const Login = () => {
   const isPhoneInput = (value) => /^\+?\d[\d\s-]*$/.test(value || "");
 
   const handleLogin = async (e) => {
+    setFcmToken("demo-fcm-token"); // Replace with actual FCM token retrieval logic
     e.preventDefault();
     const v = validate();
     if (v) {
@@ -76,8 +75,8 @@ const Login = () => {
     setErrMsg("");
 
     try {
-      const payload = phone ? { phone, password } : { email, password };
-      const res = await loginController(payload);
+      const payload = phone ? { phone, password, fcm_token: fcmToken } : { email, password, fcm_token: fcmToken };
+      const res = await loginUser(payload);
 
       const ok =
         res?.status === 200 ||
@@ -88,12 +87,9 @@ const Login = () => {
         setErrMsg(res?.message || "Invalid credentials. Please try again.");
       } else {
         const token =
-          res?.token || res?.data?.token || res?.data?.access_token;
+          res?.user?.fcm_token || res?.data?.user?.fcm_token || res?.data?.fcm_token;
         const userId =
-          res?.user?.id || res?.data?.user?.id || res?.data?.id;
-        
-        const userType =
-          res?.user?.user_type || res?.data?.user?.user_type || res?.data?.user_type;
+          res?.user?.id || res?.data?.user?.id ;
 
         if (!token || !userId) {
           setErrMsg("Login succeeded but token/user is missing.");
@@ -105,13 +101,7 @@ const Login = () => {
             sessionStorage.setItem("authToken", token);
             sessionStorage.setItem("userId", userId);
           }
-          if (userType === "seller") {
-            navigate("/seller/dashboard");
-          } else if (userType === "admin") {
-            navigate("/admin");
-          }  else  {
-            navigate("/");
-          }
+          navigate("/home");
         }
       }
     } catch (err) {
@@ -154,7 +144,6 @@ const Login = () => {
             border: `1px solid ${theme.palette.divider}`,
           }}
         >
-          {/* Optional Demo Credentials panel */}
           {SHOW_DEMO_CREDENTIALS && (
             <Box
               sx={{
@@ -197,21 +186,19 @@ const Login = () => {
                 ))}
               </Stack>
 
-              {/* Show the currently selected demo creds (if any) */}
               {(email || password) && (
                 <Typography variant="caption" sx={{ display: "block", mt: 1.25, opacity: 0.9 }}>
-                  Selected → <strong>{email || "—"}</strong> / <strong>{password ? "••••••••" : "—"}</strong>
+                  Selected - <strong>{email || "-"}</strong> / <strong>{password ? "********" : "-"}</strong>
                 </Typography>
               )}
             </Box>
           )}
 
-          {/* Header / Brand bar */}
           <Box
             sx={{
               px: 3,
               py: 2.5,
-              borderTop: SHOW_DEMO_CREDENTIALS ? `1px solid rgba(255,255,255,0.25)` : "none",
+              borderTop: SHOW_DEMO_CREDENTIALS ? "1px solid rgba(255,255,255,0.25)" : "none",
               background:
                 theme.palette.mode === "dark"
                   ? "linear-gradient(90deg, #3A86FF 0%, #2EC4B6 100%)"
@@ -227,7 +214,6 @@ const Login = () => {
             </Typography>
           </Box>
 
-          {/* Form */}
           <Box component="form" onSubmit={handleLogin} sx={{ p: 3 }}>
             {errMsg && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -313,13 +299,6 @@ const Login = () => {
                 }
                 label="Remember me"
               />
-              <Button
-                size="small"
-                sx={{ textTransform: "none" }}
-                onClick={() => navigate("/forgot-password")}
-              >
-                Forgot password?
-              </Button>
             </Box>
 
             <Button
@@ -338,29 +317,13 @@ const Login = () => {
               {loading ? <CircularProgress size={22} color="inherit" /> : "Sign in"}
             </Button>
 
-            <Button
-              fullWidth
-              variant="contained"
-              size="large"
-              onClick={() => navigate("/login-otp")}
-              sx={{
-                mt: 1.2,
-                py: 1.1,
-                fontWeight: 700,
-                borderRadius: 2,
-                textTransform: "none",
-              }}
-            >
-              Login with OTP
-            </Button>
-
             <Divider sx={{ my: 2 }} />
 
             <Typography variant="body2" align="center">
-              Don’t have an account?{" "}
+              Don't have an account?{" "}
               <Button
                 onClick={() => navigate("/register")}
-                sx={{ textTransform: "none", fontWeight: 700, px: 0.5 , color: theme.palette.secondary.main}}
+                sx={{ textTransform: "none", fontWeight: 700, px: 0.5, color: theme.palette.secondary.main }}
               >
                 Create one
               </Button>
