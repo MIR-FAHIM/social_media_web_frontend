@@ -82,6 +82,11 @@
   color: #334155;
   font-size: 11px;
   cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 12px;
+  position: relative;
+  transition: color 0.2s ease, background 0.2s ease;
+  text-decoration: none;
 }
 
 .nav-item svg {
@@ -90,6 +95,41 @@
 
 .nav-item.active {
   color: #0f766e;
+  background: rgba(15, 118, 110, 0.12);
+  font-weight: 700;
+}
+
+.nav-item.active::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  width: 28px;
+  height: 3px;
+  background: #0f766e;
+  border-radius: 999px;
+}
+
+.main-frame {
+  width: 100%;
+}
+
+.simple-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+  display: grid;
+  gap: 24px;
+}
+
+.simple-page h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.simple-page p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #64748b;
 }
 
 .home-grid {
@@ -113,12 +153,6 @@
   gap: 16px;
 }
 
-.profile-cover {
-  height: 72px;
-  border-radius: 16px;
-  background: linear-gradient(120deg, #1d4ed8, #0f766e);
-}
-
 .profile-body {
   display: flex;
   align-items: center;
@@ -134,6 +168,21 @@
   background: #ffedd5;
   font-weight: 700;
   color: #9a3412;
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+
+.profile-avatar span {
+  position: relative;
+  z-index: 1;
 }
 
 .profile-body h3 {
@@ -243,6 +292,41 @@
   cursor: pointer;
 }
 
+.messages-panel,
+.notification-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.messages-panel-header,
+.notification-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.messages-panel-header h3,
+.notification-panel-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.messages-panel-header p,
+.notification-panel-header p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.messages-panel-empty {
+  padding: 16px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+}
+
 .suggestions h4,
 .inbox-card h4,
 .info-card h4 {
@@ -257,6 +341,25 @@
   gap: 10px;
   align-items: center;
   margin-bottom: 12px;
+}
+
+.suggestion-user {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.suggestion-user:focus-visible {
+  outline: 2px solid rgba(15, 118, 110, 0.5);
+  outline-offset: 4px;
+  border-radius: 12px;
 }
 
 .suggestion-item span,
@@ -276,6 +379,43 @@
   place-items: center;
   font-weight: 700;
   color: #92400e;
+  position: relative;
+  overflow: hidden;
+}
+
+.right-rail-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 10px 2px 14px;
+}
+
+.suggestion-avatar img,
+.inbox-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+
+.suggestion-avatar span,
+.inbox-avatar span {
+  position: relative;
+  z-index: 1;
+}
+
+.suggestion-state {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  font-size: 12px;
+  color: #475569;
+  margin-bottom: 10px;
+}
+
+.suggestion-state.error {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 @media (max-width: 1100px) {

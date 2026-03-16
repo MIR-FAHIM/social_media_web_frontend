@@ -1,0 +1,133 @@
+.add-content {
+  display: grid;
+  gap: 16px;
+}
+
+.add-content-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.add-content-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.add-content-header p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.add-content-badge {
+  background: #111827;
+  color: #f9fafb;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.add-content-form {
+  display: grid;
+  gap: 12px;
+}
+
+.add-content-form textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 96px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #f9fafb;
+}
+
+.add-content-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.add-content-row input {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  background: #fff;
+}
+
+.add-content-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-content-tags .tag {
+  border: 1px solid #cbd5f5;
+  background: transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.add-content-tags .tag.active {
+  background: #0f766e;
+  color: #fff;
+  border-color: transparent;
+}
+
+.add-content-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.add-content-flags label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.add-content-status {
+  background: #eef2ff;
+  color: #1e3a8a;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.add-content-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.add-content-actions button {
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #cbd5f5;
+  background: transparent;
+}
+
+.add-content-actions button[type="submit"] {
+  background: #0f766e;
+  color: #fff;
+  border-color: transparent;
+}
+
+.add-content-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

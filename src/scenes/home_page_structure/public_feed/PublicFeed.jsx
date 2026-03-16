@@ -1,19 +1,26 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ThumbUpAltOutlined,
   ChatBubbleOutline,
   ShareOutlined,
   VisibilityOutlined,
 } from "@mui/icons-material";
-import { fetchPublicFeed } from "../../../api/controller/Content_controller";
+import {
+  fetchPublicFeed,
+  getContentLikesUser,
+  likeContent,
+  unlikeContent,
+} from "../../../api/controller/Content_controller";
 import {
   addComment,
   getCommentsByVote,
 } from "../../../api/controller/comment_controller";
+import CommentPanel from "../../comment/CommentPanel";
 import { imagePath } from "../../../api/api_url";
 import "./public_feed.css";
 
-const PublicFeed = () => {
+const PublicFeed = ({ refreshKey }) => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,6 +30,12 @@ const PublicFeed = () => {
   const [commentsError, setCommentsError] = useState({});
   const [commentInput, setCommentInput] = useState({});
   const [commentSubmitting, setCommentSubmitting] = useState({});
+  const [likesOpen, setLikesOpen] = useState({});
+  const [likesByPost, setLikesByPost] = useState({});
+  const [likesLoading, setLikesLoading] = useState({});
+  const [likesError, setLikesError] = useState({});
+  const [likeSubmitting, setLikeSubmitting] = useState({});
+  const navigate = useNavigate();
 
   const userId =
     localStorage.getItem("userId") || sessionStorage.getItem("userId");
@@ -44,7 +57,7 @@ const PublicFeed = () => {
 
   useEffect(() => {
     loadFeed();
-  }, [userId]);
+  }, [userId, refreshKey]);
 
   const formatDate = (value) => {
     if (!value) return "Just now";
@@ -74,6 +87,11 @@ const PublicFeed = () => {
     if (!path) return "";
     if (path.startsWith("http://") || path.startsWith("https://")) return path;
     return `${imagePath}${path}`;
+  };
+
+  const openProfile = (profileId) => {
+    if (!profileId) return;
+    navigate(`/profile/${profileId}`);
   };
 
   const loadComments = async (postId) => {
@@ -128,6 +146,70 @@ const PublicFeed = () => {
       setCommentSubmitting((prev) => ({ ...prev, [postId]: false }));
     }
   };
+
+  const updatePost = (postId, updater) => {
+    setPosts((prev) =>
+      prev.map((post) => (post.id === postId ? updater(post) : post))
+    );
+  };
+
+  const loadLikes = async (postId) => {
+    setLikesLoading((prev) => ({ ...prev, [postId]: true }));
+    setLikesError((prev) => ({ ...prev, [postId]: "" }));
+    try {
+      const res = await getContentLikesUser(postId);
+      const items = res?.data?.data || [];
+      setLikesByPost((prev) => ({ ...prev, [postId]: items }));
+    } catch (err) {
+      console.error(err);
+      setLikesError((prev) => ({
+        ...prev,
+        [postId]: "Unable to load likes. Please try again.",
+      }));
+    } finally {
+      setLikesLoading((prev) => ({ ...prev, [postId]: false }));
+    }
+  };
+
+  const toggleLikes = (postId) => {
+    const shouldOpen = !likesOpen[postId];
+    setLikesOpen((prev) => ({ ...prev, [postId]: shouldOpen }));
+    if (shouldOpen && !likesByPost[postId]) {
+      loadLikes(postId);
+    }
+  };
+
+  const handleToggleLike = async (post) => {
+    if (!userId || likeSubmitting[post.id]) return;
+    const shouldLike = !post.like_status;
+
+    setLikeSubmitting((prev) => ({ ...prev, [post.id]: true }));
+    try {
+      if (shouldLike) {
+        await likeContent({ user_id: userId, content_id: post.id });
+      } else {
+        await unlikeContent({ user_id: userId, content_id: post.id });
+      }
+
+      updatePost(post.id, (item) => ({
+        ...item,
+        like_status: shouldLike,
+        like_count: Math.max(0, (item.like_count || 0) + (shouldLike ? 1 : -1)),
+      }));
+
+      if (likesOpen[post.id]) {
+        loadLikes(post.id);
+      }
+    } catch (err) {
+      console.error(err);
+      setLikesError((prev) => ({
+        ...prev,
+        [post.id]: "Unable to update like. Please try again.",
+      }));
+    } finally {
+      setLikeSubmitting((prev) => ({ ...prev, [post.id]: false }));
+    }
+  };
   
   return (
     <div className="feed">
@@ -155,25 +237,33 @@ const PublicFeed = () => {
         {posts.map((post) => {
           const tags = getTags(post);
           const name = post?.user?.name || "Community member";
+          const profileId = post?.user?.id;
+          const avatarUrl = resolveAvatar(post?.user?.profile_photo_path);
           return (
             <article className="post card" key={post.id}>
               <div className="post-header">
-                <div className="post-avatar">
-                  {post?.user?.profile_photo_path ? (
-                    <img
-                      src={post.user.profile_photo_path}
-                      alt={name}
-                      onError={(event) => {
-                        event.currentTarget.style.display = "none";
-                      }}
-                    />
-                  ) : null}
-                  <span>{getInitials(name)}</span>
-                </div>
-                <div className="post-meta">
-                  <strong>{name}</strong>
-                  <span>{formatDate(post.created_at)}</span>
-                </div>
+                <button
+                  className="post-user"
+                  type="button"
+                  onClick={() => openProfile(profileId)}
+                >
+                  <div className="post-avatar">
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt={name}
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : null}
+                    <span>{getInitials(name)}</span>
+                  </div>
+                  <div className="post-meta">
+                    <strong>{name}</strong>
+                    <span>{formatDate(post.created_at)}</span>
+                  </div>
+                </button>
                 <button className="ghost-button" type="button">
                   Follow
                 </button>
@@ -203,17 +293,26 @@ const PublicFeed = () => {
                 <span>
                   <VisibilityOutlined /> {post?.view_count || 0} views
                 </span>
-                <span>
+                <button
+                  className="link-button"
+                  type="button"
+                  onClick={() => toggleLikes(post.id)}
+                >
                   <ThumbUpAltOutlined /> {post?.like_count || 0} likes
-                </span>
+                </button>
                 <span>
                   <ChatBubbleOutline /> {post?.comment_count || 0} comments
                 </span>
               </div>
 
               <div className="post-actions">
-                <button type="button">
-                  <ThumbUpAltOutlined /> Like
+                <button
+                  type="button"
+                  onClick={() => handleToggleLike(post)}
+                  disabled={!userId || likeSubmitting[post.id]}
+                >
+                  <ThumbUpAltOutlined />
+                  {post.like_status ? "Unlike" : "Like"}
                 </button>
                 <button type="button" onClick={() => toggleComments(post.id)}>
                   <ChatBubbleOutline /> Comment
@@ -223,78 +322,69 @@ const PublicFeed = () => {
                 </button>
               </div>
 
-              {openComments[post.id] && (
-                <div className="comment-panel">
-                  <div className="comment-form">
-                    <input
-                      type="text"
-                      placeholder={userId ? "Write a comment" : "Login to comment"}
-                      value={commentInput[post.id] || ""}
-                      onChange={(event) =>
-                        setCommentInput((prev) => ({
-                          ...prev,
-                          [post.id]: event.target.value,
-                        }))
-                      }
-                      disabled={!userId}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleAddComment(post.id)}
-                      disabled={!userId || commentSubmitting[post.id]}
-                    >
-                      {commentSubmitting[post.id] ? "Posting..." : "Post"}
-                    </button>
-                  </div>
-
-                  {commentsLoading[post.id] && (
-                    <div className="comment-state">Loading comments...</div>
+              {likesOpen[post.id] && (
+                <div className="likes-panel">
+                  {likesLoading[post.id] && (
+                    <div className="comment-state">Loading likes...</div>
                   )}
 
-                  {!commentsLoading[post.id] && commentsError[post.id] && (
-                    <div className="comment-state error">{commentsError[post.id]}</div>
+                  {!likesLoading[post.id] && likesError[post.id] && (
+                    <div className="comment-state error">{likesError[post.id]}</div>
                   )}
 
-                  {!commentsLoading[post.id] &&
-                    !commentsError[post.id] &&
-                    (commentsByPost[post.id] || []).length === 0 && (
-                      <div className="comment-state">No comments yet.</div>
+                  {!likesLoading[post.id] &&
+                    !likesError[post.id] &&
+                    (likesByPost[post.id] || []).length === 0 && (
+                      <div className="comment-state">No likes yet.</div>
                     )}
 
-                  <div className="comment-list">
-                    {(commentsByPost[post.id] || []).map((comment) => {
-                      const commentName = comment?.user?.name || "Member";
-                      const avatar = resolveAvatar(comment?.user?.profile_photo_path);
+                  <div className="likes-list">
+                    {(likesByPost[post.id] || []).map((likeUser) => {
+                      const likeName = likeUser?.name || "Member";
+                      const likeAvatar = resolveAvatar(likeUser?.image);
                       return (
-                        <div className="comment-item" key={comment.id}>
+                        <div className="likes-item" key={likeUser.user_id}>
                           <div className="comment-avatar">
-                            {avatar ? (
+                            {likeAvatar ? (
                               <img
-                                src={avatar}
-                                alt={commentName}
+                                src={likeAvatar}
+                                alt={likeName}
                                 onError={(event) => {
                                   event.currentTarget.style.display = "none";
                                 }}
                               />
                             ) : null}
-                            <span>{getInitials(commentName)}</span>
+                            <span>{getInitials(likeName)}</span>
                           </div>
-                          <div className="comment-body">
-                            <div className="comment-meta">
-                              <strong>{commentName}</strong>
-                              <span>{formatDate(comment.created_at)}</span>
-                            </div>
-                            <p>{comment.comment}</p>
-                            <div className="comment-stats">
-                              <span>Upvotes {comment.upvotes_count || 0}</span>
-                              <span>Downvotes {comment.downvotes_count || 0}</span>
-                            </div>
+                          <div>
+                            <strong>{likeName}</strong>
+                            <span className="likes-email">{likeUser?.email}</span>
                           </div>
                         </div>
                       );
                     })}
                   </div>
                 </div>
+              )}
+
+              {openComments[post.id] && (
+                <CommentPanel
+                  postId={post.id}
+                  userId={userId}
+                  commentInput={commentInput[post.id] || ""}
+                  onInputChange={(value) =>
+                    setCommentInput((prev) => ({ ...prev, [post.id]: value }))
+                  }
+                  onSubmit={() => handleAddComment(post.id)}
+                  submitting={commentSubmitting[post.id]}
+                  loading={commentsLoading[post.id]}
+                  error={commentsError[post.id]}
+                  comments={commentsByPost[post.id] || []}
+                  onRefresh={() => loadComments(post.id)}
+                  resolveAvatar={resolveAvatar}
+                  getInitials={getInitials}
+                  formatDate={formatDate}
+                />
               )}
             </article>
           );

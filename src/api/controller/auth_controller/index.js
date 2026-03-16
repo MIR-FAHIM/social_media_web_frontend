@@ -1,5 +1,6 @@
 import axiosInstance from "../../axiosInstance";
 import {
+  getProfile,
   googleLogin,
   login,
   numberExist,
@@ -21,3 +22,6 @@ export const checkNumberExists = (payload) =>
 export const sendOtp = (payload) => axiosInstance.post(otpSend, payload);
 
 export const verifyOtp = (payload) => axiosInstance.post(verifyOTP, payload);
+
+export const getProfileById = (userId) =>
+  axiosInstance.get(`${getProfile}/${userId}`);
